@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Simulateur de réseau</title>
+<meta name="claude:search" content="Simulateur de réseau en français, sur une carte plein écran. On pose routeurs, switchs et PC, on règle VLAN et trunks, on coupe des liens et on suit chaque trame. STP, ARP, VRRP, OSPF avec DR et ECMP, ligne de commande de style Cisco et capture pcap. Packet Tracer ou GNS3 simplifié.">
+<meta name="description" content="Commutation, VLAN, STP, ARP, VRRP et OSPF simulés trame par trame, avec une CLI sur chaque équipement.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--sea:#0d4750;--deep:#07323a;--ink:#f1f7f5;--soft:#a9c8c6;--line:#2a646c;--sun:#ffd23f;--mono:"JetBrains Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}html,body{height:100%}
+body{margin:0;background:var(--sea);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) 430px;grid-template-rows:minmax(0,1fr);overflow:hidden}
+h1,h2,p{margin:0}button,select,input,textarea{font:inherit;color:inherit}button,select{min-height:44px;border:0;background:var(--deep);padding:6px 12px;cursor:pointer;font-weight:500;border-radius:8px}select option{background:var(--deep)}
+:focus-visible{outline:3px solid var(--sun);outline-offset:1px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#map{position:relative;overflow:hidden}#net{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none}
+#net text{font:700 15px Barlow,system-ui,sans-serif;fill:var(--ink);text-anchor:middle;paint-order:stroke;stroke:var(--sea);stroke-width:5px;stroke-linejoin:round}#net .s{font-weight:500;font-size:13px;fill:var(--soft)}#net [data-n],#net [data-l]{cursor:pointer}
+#top{position:absolute;left:14px;right:14px;top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}#top>*{pointer-events:auto}h1{font-size:19px;font-weight:700;margin-right:auto}
+#dock{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;background:var(--deep);border-radius:14px;padding:5px;gap:3px;max-width:calc(100% - 16px)}#dock button{padding:4px 11px;font-size:15px;line-height:1.1}#dock [aria-pressed=true]{background:var(--sun);color:#1c2b2d}
+#tip{position:absolute;left:14px;right:14px;bottom:74px;text-align:center;font-weight:500;pointer-events:none;text-shadow:0 0 6px var(--sea),0 0 6px var(--sea)}
+@media(max-width:860px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:54% minmax(0,1fr)}#dock button{padding:4px 8px}#top{gap:6px}h1{font-size:17px;flex-basis:100%}#net text{font-size:18px}#net .s{font-size:15px}#net [data-l] .s{font-size:22px}}
+</style>
+<div id="map"><svg id="net" role="group" aria-label="Carte du réseau"></svg>
+<div id="top"><h1>Simulateur de réseau</h1><select id="topo" aria-label="Topologie"></select><select id="speed" aria-label="Vitesse"><option value="0">Pause</option><option value=".4">Ralenti</option><option value="1" selected>Normal</option><option value="3">Rapide</option></select></div>
+<p id="tip" role="status"></p><div id="dock" role="toolbar" aria-label="Outils"></div></div>
+<style>
+#side{background:var(--deep);display:grid;grid-template-rows:auto minmax(0,1fr)}#tabs{display:flex;border-bottom:2px solid var(--line)}#tabs button{flex:1;border-radius:0;padding:6px 4px}#tabs [aria-selected=true]{box-shadow:inset 0 -4px var(--sun)}
+.pane{overflow-y:auto;padding:16px;display:grid;gap:12px;align-content:start}.pane h2{font-size:23px;font-weight:700;line-height:1.1}.soft{color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row button,.row select,.row input,textarea{background:var(--sea)}.row input{width:92px;min-height:44px;border:0;border-radius:8px;padding:6px 10px}.row select{flex:1 1 90px}
+table{width:100%;border-collapse:collapse;font-size:15px}th{font-weight:400;color:var(--soft)}th,td{text-align:left;padding:5px 8px 5px 0;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.big{display:flex;gap:26px}.big b{display:block;font-size:36px;line-height:1}#log{list-style:none;padding:0;margin:0;font-size:15px}#log li{padding:4px 0;border-bottom:1px solid var(--line)}
+#p-cli{padding:0;grid-template-rows:auto minmax(0,1fr) auto auto;align-content:stretch;gap:0}#p-cli>.row{padding:10px 12px}#term{margin:0;overflow-y:auto;padding:4px 14px;font:13px/1.55 var(--mono);white-space:pre;overflow-x:auto}#chips{display:flex;gap:6px;overflow-x:auto;padding:8px 12px}#chips button{flex:none;font:14px var(--mono);background:var(--sea)}#cf{display:flex;gap:8px;padding:0 12px 12px;align-items:center;font-family:var(--mono)}#cf input{flex:1;min-height:44px;background:var(--sea);border:0;border-radius:8px;padding:6px 10px;font-size:16px}
+#cap{font:13px/1.45 var(--mono);display:grid}#cap div{padding:5px 8px;border-left:5px solid;margin-bottom:2px;background:var(--sea);overflow-wrap:anywhere}#cap .ARP{border-color:#ff7f6b}#cap .ICMP{border-color:var(--sun)}#cap .OSPF{border-color:#8fd3ff}#cap .VRRP{border-color:#c6a5ff}textarea{width:100%;border:0;border-radius:8px;padding:10px;font:14px/1.4 var(--mono)}
+</style>
+<aside id="side"><div id="tabs" role="tablist"></div>
+<section class="pane" id="p-etat" role="tabpanel"></section>
+<section class="pane" id="p-cli" role="tabpanel" hidden><div class="row"><label for="dev">Équipement</label><select id="dev"></select></div><pre id="term" tabindex="0"></pre><div id="chips"></div><form id="cf"><span id="pr"></span><input id="cmd" aria-label="Commande" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"></form></section>
+<section class="pane" id="p-cap" role="tabpanel" hidden><h2>Capture</h2><div class="row"><select id="tap" aria-label="Lien capturé"></select><select id="cfl" aria-label="Protocole"><option value="">Tous</option><option>ARP</option><option>ICMP</option><option>OSPF</option><option>VRRP</option></select></div><div class="row"><button id="hold" aria-pressed="false">Figer</button><button id="wipe">Vider</button><button id="pcap">Exporter en .pcap</button></div><p id="cs" class="soft" role="status"></p><div id="cap"></div></section>
+<section class="pane" id="p-ping" role="tabpanel" hidden><h2>Test de bout en bout</h2><div class="row"><select id="pa" aria-label="Depuis"></select><span>vers</span><select id="pb" aria-label="Vers"></select></div><div class="row"><button id="many"></button><button id="zero">Remettre à zéro</button></div><div class="big"><p><b id="ok">0</b>reçus</p><p><b id="lost">0</b>perdus</p><p><b id="rtt">–</b>aller-retour</p></div><p id="path"></p><h2>Journal</h2><ul id="log"></ul></section>
+<section class="pane" id="p-file" role="tabpanel" hidden><h2>Fichier</h2><p class="soft">Ton réseau est gardé dans ce navigateur. Génère le texte pour le partager, ou colle celui d'un autre.</p><textarea id="json" rows="8" aria-label="Réseau au format JSON" spellcheck="false"></textarea><div class="row"><button id="gen">Générer</button><button id="imp">Charger</button></div><p id="fs" role="status"></p><h2>Ce qui est simplifié</h2><p>Les minuteries sont raccourcies : hello 2 s et dead 8 s, au lieu de 10 et 40. L'arbre STP est calculé d'un coup, puis appliqué après une seconde. Il n'y a qu'une aire OSPF, et l'export .pcap contient ARP, ICMP et les hello OSPF.</p></section></aside>
+<script src="engine.js"></script>
+<script src="cli.js"></script>
+<script src="app.js"></script>
+</body></html>
