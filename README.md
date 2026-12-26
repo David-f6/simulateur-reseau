@@ -2,6 +2,8 @@
 
 Commutation, VLAN, STP, ARP, VRRP et OSPF simulés trame par trame, avec une CLI sur chaque équipement.
 
+**[Essayer en ligne](https://david-f6.github.io/simulateur-reseau/)**
+
 ## Ce qui est simulé
 
 - **Niveau 2** : apprentissage MAC, diffusion, VLAN en access et trunk 802.1Q, STP avec racine et port bloqué
